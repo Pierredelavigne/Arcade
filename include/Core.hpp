@@ -21,7 +21,7 @@
 template<typename T>
 class Lloader {
     public:
-        Lloader()
+        Lloader() : _Inst(nullptr), _Lib(nullptr)
         {
         };
 

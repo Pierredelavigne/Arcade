@@ -279,13 +279,16 @@ Errorsfml::~Errorsfml()
 }
 
 DispSFML::DispSFML()
-    : _tail{0, 0},
-    _LenX(0), 
-    _LenY(0), 
+    : _Windows(nullptr),
+    _tail{0, 0},
+    _LenX(0),
+    _LenY(0),
     _name({
         "arcade_ncurses.so", "arcade_sdl2.so", "arcade_ndk++.so", "arcade_aalib.so", "arcade_libcaca.so", "arcade_allegro5.so",
         "arcade_xlib.so", "arcade_gtk+.so", "arcade_sfml.so" , "arcade_irrlicht.so", "arcade_opengl.so", "arcade_vulkan.so", "arcade_qt5.so",
-        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so", "Games", "Graphics", "Menu", "Score", "Start",
+        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so",
+        "arcade_breakout.so", "arcade_spaceinvaders.so", "arcade_tetris.so",
+        "Games", "Graphics", "Menu", "Score", "Start",
         "Input", "Cursor"
     }) 
 {
@@ -327,7 +330,7 @@ DispSFML::DispSFML()
 
 DispSFML::~DispSFML()
 {
-
+    delete this->_Windows;
 }
 
 void DispSFML::dispclear()
@@ -383,10 +386,25 @@ void DispSFML::dispobjs()
     }
 }
 
+static bool isSFMLNewGameType(ArcadeObject::TypeObj t)
+{
+    return (t == ArcadeObject::PADDLE || t == ArcadeObject::BALL ||
+            t == ArcadeObject::BRICK  || t == ArcadeObject::SHIP ||
+            t == ArcadeObject::ALIEN  || t == ArcadeObject::BULLET ||
+            t == ArcadeObject::ALIEN_BULLET ||
+            t == ArcadeObject::TETRO_I || t == ArcadeObject::TETRO_O ||
+            t == ArcadeObject::TETRO_T || t == ArcadeObject::TETRO_S ||
+            t == ArcadeObject::TETRO_Z || t == ArcadeObject::TETRO_J ||
+            t == ArcadeObject::TETRO_L || t == ArcadeObject::TETRO_GHOST);
+}
+
 void DispSFML::dispobj(std::size_t i)
 {
-    if (this->_ObjectVector.at(i)->get_type() == ArcadeObject::HOME) {
+    ArcadeObject::TypeObj t = this->_ObjectVector.at(i)->get_type();
+    if (t == ArcadeObject::HOME) {
         this->menudisp(i);
+    } else if (isSFMLNewGameType(t)) {
+        this->newgamedisp(i);
     } else {
         this->gamedraw(i);
     }
@@ -403,8 +421,6 @@ void DispSFML::initialisation()
 void DispSFML::initwindow()
 {
     this->_Windows = new sf::RenderWindow(sf::VideoMode(1280, 720), "ArcadeObject");
-    if (!this->_Windows)
-        throw Errorsfml("Failed to load window");
 }
 
 void DispSFML::texload()
@@ -439,6 +455,49 @@ ArcadeObject::Touche DispSFML::getevents()
     return (ArcadeObject::NO_INPUT);
 }
 
+
+void DispSFML::shapedisp(int i, sf::Color color)
+{
+    float cellW = static_cast<float>(this->_tail.x) / 40.0f;
+    float cellH = static_cast<float>(this->_tail.y) / 20.0f;
+    float offsetX = cellW * (40.0f / 2.0f - static_cast<float>(this->_LenX) / 2.0f);
+    float offsetY = cellH * (20.0f / 2.0f - static_cast<float>(this->_LenY) / 2.0f);
+
+    sf::RectangleShape rect(sf::Vector2f(cellW - 1.0f, cellH - 1.0f));
+    rect.setFillColor(color);
+    rect.setPosition(
+        this->_ObjectVector.at(i)->x_get() * cellW + offsetX,
+        this->_ObjectVector.at(i)->y_get() * cellH + offsetY
+    );
+    this->_Windows->draw(rect);
+}
+
+void DispSFML::newgamedisp(int i)
+{
+    static const std::map<ArcadeObject::TypeObj, sf::Color> colorMap = {
+        {ArcadeObject::PADDLE,       sf::Color(200, 200, 200)},
+        {ArcadeObject::BALL,         sf::Color(255, 255,   0)},
+        {ArcadeObject::BRICK,        sf::Color(220,  60,  60)},
+        {ArcadeObject::SHIP,         sf::Color( 80, 200,  80)},
+        {ArcadeObject::ALIEN,        sf::Color(200,  80, 200)},
+        {ArcadeObject::BULLET,       sf::Color(255, 255, 255)},
+        {ArcadeObject::ALIEN_BULLET, sf::Color(255, 100,  50)},
+        {ArcadeObject::TETRO_I,      sf::Color(  0, 240, 240)},
+        {ArcadeObject::TETRO_O,      sf::Color(240, 240,   0)},
+        {ArcadeObject::TETRO_T,      sf::Color(160,   0, 240)},
+        {ArcadeObject::TETRO_S,      sf::Color(  0, 240,   0)},
+        {ArcadeObject::TETRO_Z,      sf::Color(240,   0,   0)},
+        {ArcadeObject::TETRO_J,      sf::Color(  0,   0, 240)},
+        {ArcadeObject::TETRO_L,      sf::Color(240, 160,   0)},
+        {ArcadeObject::TETRO_GHOST,  sf::Color( 80,  80,  80)},
+    };
+
+    auto type = this->_ObjectVector.at(i)->get_type();
+    auto it = colorMap.find(type);
+    if (it != colorMap.end()) {
+        this->shapedisp(i, it->second);
+    }
+}
 
 extern "C" IGraphic *entryPoint()
 {

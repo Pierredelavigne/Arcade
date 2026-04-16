@@ -1,0 +1,10 @@
+# Compiled objects
+*.o
+*.so
+
+# Binaries
+arcade
+src/arcade
+
+# Score file (runtime data)
+Object/Score.csv

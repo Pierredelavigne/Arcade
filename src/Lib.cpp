@@ -76,8 +76,9 @@ void ArcadeCore::FLib() {
 
 bool isGameName(const std::string& name) {
     std::vector<std::string> gameNames = {
-        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", 
-        "arcade_centipede.so", "arcade_solarfox.so"
+        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so",
+        "arcade_centipede.so", "arcade_solarfox.so",
+        "arcade_breakout.so", "arcade_spaceinvaders.so", "arcade_tetris.so"
     };
 
     return std::find(gameNames.begin(), gameNames.end(), name) != gameNames.end();

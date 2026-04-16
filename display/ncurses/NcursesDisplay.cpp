@@ -181,6 +181,60 @@ void Dispncurses::walldisp()
     printw("X");
 }
 
+void Dispncurses::newgamedisp(int i)
+{
+    poscursor(i);
+    switch (this->_ObjectVector.at(i)->get_type()) {
+        case ArcadeObject::PADDLE:
+            printw("=");
+            break;
+        case ArcadeObject::BALL:
+            printw("o");
+            break;
+        case ArcadeObject::BRICK:
+            printw("#");
+            break;
+        case ArcadeObject::SHIP:
+            printw("^");
+            break;
+        case ArcadeObject::ALIEN:
+            printw("W");
+            break;
+        case ArcadeObject::BULLET:
+            printw("|");
+            break;
+        case ArcadeObject::ALIEN_BULLET:
+            printw("v");
+            break;
+        case ArcadeObject::TETRO_I:
+            printw("I");
+            break;
+        case ArcadeObject::TETRO_O:
+            printw("O");
+            break;
+        case ArcadeObject::TETRO_T:
+            printw("T");
+            break;
+        case ArcadeObject::TETRO_S:
+            printw("S");
+            break;
+        case ArcadeObject::TETRO_Z:
+            printw("Z");
+            break;
+        case ArcadeObject::TETRO_J:
+            printw("J");
+            break;
+        case ArcadeObject::TETRO_L:
+            printw("L");
+            break;
+        case ArcadeObject::TETRO_GHOST:
+            printw(".");
+            break;
+        default:
+            break;
+    }
+}
+
 Errorncurses::Errorncurses(std::string error)
 {
     this->errorMessage = "Library error: " + error;
@@ -200,7 +254,7 @@ Dispncurses::Dispncurses()
 
 void Dispncurses::initarrayname()
 {
-    this->_name = {"arcade_ncurses.so", "arcade_sdl2.so", "arcade_ndk++.so", "arcade_aalib.so", "arcade_libcaca.so", "arcade_allegro5.so", "arcade_xlib.so", "arcade_gtk+.so", "arcade_sfml.so" , "arcade_irrlicht.so", "arcade_opengl.so", "arcade_vulkan.so", "arcade_qt5.so", "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so", "Games", "Graphics", "Menu", "Score", "Start", "Input", "Cursor"};
+    this->_name = {"arcade_ncurses.so", "arcade_sdl2.so", "arcade_ndk++.so", "arcade_aalib.so", "arcade_libcaca.so", "arcade_allegro5.so", "arcade_xlib.so", "arcade_gtk+.so", "arcade_sfml.so", "arcade_irrlicht.so", "arcade_opengl.so", "arcade_vulkan.so", "arcade_qt5.so", "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so", "arcade_breakout.so", "arcade_spaceinvaders.so", "arcade_tetris.so", "Games", "Graphics", "Menu", "Score", "Start", "Input", "Cursor"};
 }
 
 void Dispncurses::dimensioninit()
@@ -214,6 +268,11 @@ void Dispncurses::dimensioninit()
 
 Dispncurses::~Dispncurses()
 {
+    if (this->windows) {
+        delwin(this->windows);
+        endwin();
+        this->windows = nullptr;
+    }
 }
 
 void Dispncurses::dispclear()
@@ -258,11 +317,26 @@ void Dispncurses::messagedisp(const std::string& message)
     usleep(2000);
 }
 
+static bool isNewGameType(ArcadeObject::TypeObj t)
+{
+    return (t == ArcadeObject::PADDLE || t == ArcadeObject::BALL ||
+            t == ArcadeObject::BRICK  || t == ArcadeObject::SHIP ||
+            t == ArcadeObject::ALIEN  || t == ArcadeObject::BULLET ||
+            t == ArcadeObject::ALIEN_BULLET ||
+            t == ArcadeObject::TETRO_I || t == ArcadeObject::TETRO_O ||
+            t == ArcadeObject::TETRO_T || t == ArcadeObject::TETRO_S ||
+            t == ArcadeObject::TETRO_Z || t == ArcadeObject::TETRO_J ||
+            t == ArcadeObject::TETRO_L || t == ArcadeObject::TETRO_GHOST);
+}
+
 void Dispncurses::objdisp()
 {
     for (std::size_t i = 0; i < this->_ObjectVector.size(); i++) {
-        if (this->_ObjectVector.at(i)->get_type() == ArcadeObject::HOME)
+        ArcadeObject::TypeObj t = this->_ObjectVector.at(i)->get_type();
+        if (t == ArcadeObject::HOME)
             this->menuprint(i);
+        else if (isNewGameType(t))
+            this->newgamedisp(i);
         else
             this->gameprint(i);
     }
@@ -282,9 +356,12 @@ void Dispncurses::printdraw(void)
 
 void Dispncurses::stopdisp()
 {
-    nodelay(this->windows, false);
-    delwin(this->windows);
-    endwin();
+    if (this->windows) {
+        nodelay(this->windows, false);
+        delwin(this->windows);
+        endwin();
+        this->windows = nullptr;
+    }
 }
 
 void Dispncurses::initialisation()
@@ -313,14 +390,10 @@ ArcadeObject::Touche Dispncurses::getevents()
 
 ArcadeObject::Touche Dispncurses::alphakey(int ch)
 {
-    switch (ch) {
-        case 'q':
-            return ArcadeObject::KEY_Q;
-        case 'n':
-            return ArcadeObject::KEY_N;
-        default:
-            return ArcadeObject::NO_INPUT;
-    }
+    int lower = (ch >= 'A' && ch <= 'Z') ? (ch - 'A' + 'a') : ch;
+    if (lower >= 'a' && lower <= 'z')
+        return static_cast<ArcadeObject::Touche>(lower - 'a');
+    return ArcadeObject::NO_INPUT;
 }
 
 ArcadeObject::Touche Dispncurses::speckey(int ch)

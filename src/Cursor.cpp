@@ -61,6 +61,8 @@ void ArcadeCore::actionenter()
         Updcursor(32, 18);
     }
     if (x == 32) {
+        for (auto *obj : this->_Obj)
+            delete obj;
         this->_Obj.clear();
         this->_Home = false;
         updlib();
@@ -103,6 +105,7 @@ int ArcadeCore::getcursorY()
 
 void ArcadeCore::Updcursor(int x, int y)
 {
+    delete this->_Obj.back();
     this->_Obj.pop_back();
     this->_Obj.push_back(new ArcadeAObject(ArcadeObject::HOME, x, y, "Cursor"));
 }

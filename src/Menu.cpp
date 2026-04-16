@@ -44,6 +44,10 @@ void ArcadeCore::objupmenu()
     this->FLib();
     this->_NumDisp = this->_DispName.size();
     this->_NumGame = this->_NameGame.size();
+    for (auto *obj : this->_Obj) {
+        if (obj != cursor && obj->get_type() == ArcadeObject::HOME)
+            delete obj;
+    }
     this->_Obj.clear();
 
     poplibObj();

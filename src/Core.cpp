@@ -26,6 +26,11 @@ ArcadeCore::ArcadeCore(std::string libName)
 
 ArcadeCore::~ArcadeCore()
 {
+    for (auto *obj : this->_Obj) {
+        if (obj->get_type() == ArcadeObject::HOME)
+            delete obj;
+    }
+    this->_Obj.clear();
     InstClose(_LoaDisp, _Lib);
     InstClose(_LoadGame, _Game);
     delete _LoadGame;

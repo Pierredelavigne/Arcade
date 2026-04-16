@@ -243,12 +243,17 @@ Errursdl::~Errursdl()
 {
 }
 
-DispSDL::DispSDL() 
-    : _tailleX(0), _tailleY(0), _LenX(0), _LenY(0), 
+DispSDL::DispSDL()
+    : _Windowe(nullptr), _Rend(nullptr),
+    _tailleX(0), _tailleY(0), _LenX(0), _LenY(0),
+    _Tex(nullptr), _texpacman(nullptr), _texmenu(nullptr),
+    _Fontex(nullptr), _surf(nullptr), _Texture(nullptr),
     _arrayname{
         "arcade_ncurses.so", "arcade_sdl2.so", "arcade_ndk++.so", "arcade_aalib.so", "arcade_libcaca.so", "arcade_allegro5.so",
         "arcade_xlib.so", "arcade_gtk+.so", "arcade_sfml.so" , "arcade_irrlicht.so", "arcade_opengl.so", "arcade_vulkan.so", "arcade_qt5.so",
-        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so", "Games", "Graphics", "Menu", "Score", "Start",
+        "arcade_nibbler.so", "arcade_pacman.so", "arcade_qix.so", "arcade_centipede.so", "arcade_solarfox.so",
+        "arcade_breakout.so", "arcade_spaceinvaders.so", "arcade_tetris.so",
+        "Games", "Graphics", "Menu", "Score", "Start",
         "Input", "Cursor"}, 
     mapkey{
         {SDLK_q, ArcadeObject::KEY_Q},
@@ -292,6 +297,14 @@ DispSDL::DispSDL()
 
 DispSDL::~DispSDL()
 {
+    if (this->_Texture)   SDL_DestroyTexture(this->_Texture);
+    if (this->_surf)      SDL_FreeSurface(this->_surf);
+    if (this->_Tex)       SDL_DestroyTexture(this->_Tex);
+    if (this->_texmenu)   SDL_DestroyTexture(this->_texmenu);
+    if (this->_texpacman) SDL_DestroyTexture(this->_texpacman);
+    if (this->_Fontex)    TTF_CloseFont(this->_Fontex);
+    if (this->_Rend)      SDL_DestroyRenderer(this->_Rend);
+    if (this->_Windowe)   SDL_DestroyWindow(this->_Windowe);
 }
 
 void DispSDL::dispclear()
@@ -327,9 +340,24 @@ void DispSDL::sizegame()
     maxyget();
 }
 
+static bool isSDLNewGameType(ArcadeObject::TypeObj t)
+{
+    return (t == ArcadeObject::PADDLE || t == ArcadeObject::BALL ||
+            t == ArcadeObject::BRICK  || t == ArcadeObject::SHIP ||
+            t == ArcadeObject::ALIEN  || t == ArcadeObject::BULLET ||
+            t == ArcadeObject::ALIEN_BULLET ||
+            t == ArcadeObject::TETRO_I || t == ArcadeObject::TETRO_O ||
+            t == ArcadeObject::TETRO_T || t == ArcadeObject::TETRO_S ||
+            t == ArcadeObject::TETRO_Z || t == ArcadeObject::TETRO_J ||
+            t == ArcadeObject::TETRO_L || t == ArcadeObject::TETRO_GHOST);
+}
+
 void DispSDL::objdisp(std::size_t index) {
-    if (this->_ObjectVector.at(index)->get_type() == ArcadeObject::HOME)
+    ArcadeObject::TypeObj t = this->_ObjectVector.at(index)->get_type();
+    if (t == ArcadeObject::HOME)
         this->menudisp(index);
+    else if (isSDLNewGameType(t))
+        this->newgamedisp(index);
     else
         this->gamedisp(index);
 }
@@ -346,8 +374,12 @@ void DispSDL::printdraw() {
 }
 
 void DispSDL::compdestroy() {
-    SDL_DestroyWindow(this->_Windowe);
-    TTF_CloseFont(this->_Fontex);
+    SDL_DestroyTexture(this->_Tex);      this->_Tex       = nullptr;
+    SDL_DestroyTexture(this->_texmenu);  this->_texmenu   = nullptr;
+    SDL_DestroyTexture(this->_texpacman);this->_texpacman = nullptr;
+    TTF_CloseFont(this->_Fontex);        this->_Fontex    = nullptr;
+    SDL_DestroyRenderer(this->_Rend);    this->_Rend      = nullptr;
+    SDL_DestroyWindow(this->_Windowe);   this->_Windowe   = nullptr;
 }
 
 void DispSDL::stopdisp() {
@@ -427,6 +459,45 @@ ArcadeObject::Touche DispSDL::getevents()
     return (ArcadeObject::NO_INPUT);
 }
 
+
+void DispSDL::shapedisp(int /*i*/, SDL_Color color)
+{
+    SDL_SetRenderDrawColor(this->_Rend, color.r, color.g, color.b, 255);
+    SDL_RenderFillRect(this->_Rend, &this->_imgpos);
+    SDL_SetRenderDrawColor(this->_Rend, 96, 128, 255, 255);
+}
+
+void DispSDL::newgamedisp(int i)
+{
+    this->_imgpos = {
+        this->_ObjectVector.at(i)->x_get() * (this->_tailleX / 40) + (this->_tailleX / 40 * (40 / 2 - this->_LenX / 2)),
+        this->_ObjectVector.at(i)->y_get() * (this->_tailleY / 20) + (this->_tailleY / 20 * (20 / 2 - this->_LenY / 2)),
+        this->_tailleX / 40, this->_tailleY / 20
+    };
+
+    static const std::map<ArcadeObject::TypeObj, SDL_Color> colorMap = {
+        {ArcadeObject::PADDLE,       {200, 200, 200, 255}},
+        {ArcadeObject::BALL,         {255, 255,   0, 255}},
+        {ArcadeObject::BRICK,        {220,  60,  60, 255}},
+        {ArcadeObject::SHIP,         { 80, 200,  80, 255}},
+        {ArcadeObject::ALIEN,        {200,  80, 200, 255}},
+        {ArcadeObject::BULLET,       {255, 255, 255, 255}},
+        {ArcadeObject::ALIEN_BULLET, {255, 100,  50, 255}},
+        {ArcadeObject::TETRO_I,      {  0, 240, 240, 255}},
+        {ArcadeObject::TETRO_O,      {240, 240,   0, 255}},
+        {ArcadeObject::TETRO_T,      {160,   0, 240, 255}},
+        {ArcadeObject::TETRO_S,      {  0, 240,   0, 255}},
+        {ArcadeObject::TETRO_Z,      {240,   0,   0, 255}},
+        {ArcadeObject::TETRO_J,      {  0,   0, 240, 255}},
+        {ArcadeObject::TETRO_L,      {240, 160,   0, 255}},
+        {ArcadeObject::TETRO_GHOST,  { 80,  80,  80, 255}},
+    };
+    auto type = this->_ObjectVector.at(i)->get_type();
+    auto it = colorMap.find(type);
+    if (it != colorMap.end()) {
+        this->shapedisp(i, it->second);
+    }
+}
 
 extern "C" IGraphic *entryPoint()
 {

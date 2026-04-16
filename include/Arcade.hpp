@@ -43,6 +43,24 @@ namespace ArcadeObject {
         DOWNHEAD,
         LEFTPAC,
         DOWNPAC,
+        // Breakout
+        PADDLE,
+        BALL,
+        BRICK,
+        // Space Invaders
+        SHIP,
+        ALIEN,
+        BULLET,
+        ALIEN_BULLET,
+        // Tetris
+        TETRO_I,
+        TETRO_O,
+        TETRO_T,
+        TETRO_S,
+        TETRO_Z,
+        TETRO_J,
+        TETRO_L,
+        TETRO_GHOST,
     };
     enum Touche {
         KEY_A,
@@ -88,6 +106,7 @@ namespace ArcadeObject {
 
     class IObjects {
         public:
+            virtual ~IObjects() = default;
             virtual ArcadeObject::TypeObj get_type(void) = 0;
             virtual std::string get_val(void) = 0;
             virtual int x_get(void) = 0;

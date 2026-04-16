@@ -96,6 +96,7 @@ class Dispncurses : public AGraphic {
         bool checkscreensize();
         void messagedisp(const std::string& message);
         void objdisp();
+        void newgamedisp(int i);
         
     private:
         int _Inp;
@@ -104,7 +105,7 @@ class Dispncurses : public AGraphic {
         int _lenx;
         int _Leny;
         WINDOW *windows;
-        std::array<std::string, 25> _name;
+        std::array<std::string, 28> _name;
 };
 
 class Errorsfml : public AErr {
@@ -129,7 +130,7 @@ class DispSFML : public AGraphic {
         sf::Sprite _Spr;
         sf::Text _texte;
         sf::Font _fonte;
-        std::array<std::string, 25> _name;
+        std::array<std::string, 28> _name;
         std::map<sf::Keyboard::Key, ArcadeObject::Touche> mapkey;
 
     public:
@@ -173,6 +174,8 @@ class DispSFML : public AGraphic {
         void sizeup();
         void heightgame();
         void widthgame();
+        void shapedisp(int i, sf::Color color);
+        void newgamedisp(int i);
 };
 
 class Errursdl : public AErr {
@@ -198,7 +201,7 @@ class DispSDL : public AGraphic {
         SDL_Color _Col;
         SDL_Surface *_surf;
         SDL_Texture *_Texture;
-        std::array<std::string, 25> _arrayname;
+        std::array<std::string, 28> _arrayname;
         std::map<SDL_Keycode, ArcadeObject::Touche> mapkey;
 
     public:
@@ -242,4 +245,6 @@ class DispSDL : public AGraphic {
         void appledisp();
         void headisp(int x, int y);
         void bottomdisp(int x, int y);
+        void shapedisp(int i, SDL_Color color);
+        void newgamedisp(int i);
 };
